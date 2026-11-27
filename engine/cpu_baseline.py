@@ -36,3 +36,17 @@ def cpu_crispr_align(
             results[i] = mismatches
 
     return results
+def cpu_crispr_align_both_strands(
+    genome: np.ndarray, grna: np.ndarray, max_mismatches: int = 3
+) -> dict[str, np.ndarray]:
+    """
+    Pure Python reference implementation scanning both forward and reverse-complement
+    DNA strands sequentially so GPU double-strand results can be validated directly.
+    """
+    complement_lut = np.array([3, 2, 1, 0, 4], dtype=np.uint8)
+    rc_grna = complement_lut[np.clip(grna, 0, 4)][::-1].copy()
+
+    return {
+        "forward_mismatches": cpu_crispr_align(genome, grna, max_mismatches),
+        "reverse_mismatches": cpu_crispr_align(genome, rc_grna, max_mismatches),
+    }
