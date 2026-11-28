@@ -290,3 +290,21 @@ def gpu_crispr_align_both_strands(
         "forward_mismatches": forward_results,
         "reverse_mismatches": reverse_results,
     }
+def score_seed_region_risk(
+    genome: np.ndarray, grna: np.ndarray, hit_indices: np.ndarray, seed_length: int = 10
+) -> list[dict]:
+    """
+    Evaluates off-target cleavage risk by counting mismatches specifically within
+    the PAM-proximal seed region (last 10 base pairs) of each candidate hit.
+    """
+    scored_hits = []
+    m = len(grna)
+    seed_start = max(0, m - seed_length)
+
+    for idx in hit_indices:
+        window = genome[idx : idx + m]
+        seed_mismatches = int(np.sum(window[seed_start:] != grna[seed_start:]))
+        risk_level = "HIGH" if seed_mismatches == 0 else ("MEDIUM" if seed_mismatches == 1 else "LOW")
+        scored_hits.append({"index": int(idx), "seed_mismatches": seed_mismatches, "risk": risk_level})
+
+    return scored_hits   
