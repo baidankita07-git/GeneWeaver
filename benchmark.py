@@ -9,7 +9,7 @@ def run_dask_benchmark():
 
     try:
         # 50 Million base pairs ka dummy DNA genome (0=A, 1=C, 2=G, 3=T as uint8)
-        genome_size = 50_000_000
+        genome_size = 5_0_000
         grna_length = 20
         chunk_size = 1_000_000
 
