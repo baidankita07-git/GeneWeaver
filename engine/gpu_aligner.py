@@ -308,3 +308,21 @@ def score_seed_region_risk(
         scored_hits.append({"index": int(idx), "seed_mismatches": seed_mismatches, "risk": risk_level})
 
     return scored_hits   
+def calculate_grna_gc_content(grna: np.ndarray) -> dict[str, float | bool]:
+    """
+    Calculates the GC-content percentage of an encoded uint8 gRNA sequence
+    (where C=1 and G=2) and flags whether it falls within the optimal 40%-60% range.
+    """
+    if not isinstance(grna, np.ndarray) or grna.ndim != 1 or len(grna) == 0:
+        raise ValueError("grna must be a non-empty 1D NumPy array.")
+
+    gc_count = int(np.sum((grna == 1) | (grna == 2)))
+    gc_percent = round((gc_count / len(grna)) * 100.0, 2)
+    is_optimal = 40.0 <= gc_percent <= 60.0
+
+    return {
+        "gc_count": gc_count,
+        "length": int(len(grna)),
+        "gc_percent": gc_percent,
+        "optimal_stability": is_optimal,
+    }
