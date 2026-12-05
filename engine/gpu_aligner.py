@@ -261,3 +261,32 @@ def summarize_off_target_report(
         "active_hit_indices": active_hits.tolist(),
         "gpu_stats": get_gpu_stats(),
     }
+def gpu_crispr_align_both_strands(
+    genome: np.ndarray,
+    grna: np.ndarray,
+    max_mismatches: int = 3,
+    use_shared_memory: bool = True,
+) -> dict[str, np.ndarray]:
+    """
+    Scans both the forward (5'->3') and reverse-complement (3'->5') DNA strands
+    using the CUDA Shared Memory kernel and returns mismatch arrays for each strand.
+    """
+    forward_results = gpu_crispr_align(
+        genome=genome,
+        grna=grna,
+        max_mismatches=max_mismatches,
+        use_shared_memory=use_shared_memory,
+    )
+
+    rc_grna = reverse_complement_grna(grna)
+    reverse_results = gpu_crispr_align(
+        genome=genome,
+        grna=rc_grna,
+        max_mismatches=max_mismatches,
+        use_shared_memory=use_shared_memory,
+    )
+
+    return {
+        "forward_mismatches": forward_results,
+        "reverse_mismatches": reverse_results,
+    }

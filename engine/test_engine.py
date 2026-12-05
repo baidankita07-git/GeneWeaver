@@ -56,3 +56,21 @@ def test_validation_guards():
 if _name_ == "_main_":
     test_engine_helpers()
     test_validation_guards()
+def test_reverse_complement_and_double_strand():
+    from engine.gpu_aligner import reverse_complement_grna
+
+    # Forward gRNA: A C G T [0, 1, 2, 3]
+    # Reverse complement: A C G T -> complement [3, 2, 1, 0] -> reversed [0, 1, 2, 3]
+    grna = np.array([0, 0, 1, 2], dtype=np.uint8)  # AACG
+    rc = reverse_complement_grna(grna)
+    # Complement of AACG is TTGC [3, 3, 2, 1] -> reversed is CGTT [1, 2, 3, 3]
+    assert list(rc) == [1, 2, 3, 3]
+
+    # Genome contains forward match at index 0 and reverse-complement match at index 6
+    genome = np.array([0, 0, 1, 2, 0, 0, 1, 2, 3, 3], dtype=np.uint8)
+    fwd_res = cpu_crispr_align(genome, grna, max_mismatches=0)
+    rev_res = cpu_crispr_align(genome, rc, max_mismatches=0)
+
+    assert list(extract_hit_indices(fwd_res, max_mismatches=0)) == [0]
+    assert list(extract_hit_indices(rev_res, max_mismatches=0)) == [6]
+    print("Double-stranded reverse-complement tests passed!")
