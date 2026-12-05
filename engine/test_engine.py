@@ -74,3 +74,18 @@ def test_reverse_complement_and_double_strand():
     assert list(extract_hit_indices(fwd_res, max_mismatches=0)) == [0]
     assert list(extract_hit_indices(rev_res, max_mismatches=0)) == [6]
     print("Double-stranded reverse-complement tests passed!")
+def test_gc_content_and_cpu_double_strand():
+    from engine.cpu_baseline import cpu_crispr_align_both_strands
+    from engine.gpu_aligner import calculate_grna_gc_content
+
+    # 10-bp gRNA with 5 GC bases (C=1, G=2) -> 50.0% GC (optimal)
+    grna = np.array([0, 1, 2, 3, 1, 2, 0, 3, 1, 0], dtype=np.uint8)
+    gc_stats = calculate_grna_gc_content(grna)
+    assert gc_stats["gc_percent"] == 50.0
+    assert gc_stats["optimal_stability"] is True
+
+    # Verify double-strand CPU aligner detects forward match at index 0
+    genome = np.concatenate([grna, np.array([3, 3, 3, 3], dtype=np.uint8)])
+    both = cpu_crispr_align_both_strands(genome, grna, max_mismatches=0)
+    assert both["forward_mismatches"][0] == 0
+    print("GC-content stability and CPU double-strand tests passed!")
