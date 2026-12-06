@@ -220,3 +220,24 @@ def filter_pam_sites(
                 valid_pam_hits.append(idx)
 
     return np.array(valid_pam_hits, dtype=np.int64)
+def filter_pam_sites(
+    genome: np.ndarray, hit_indices: np.ndarray, grna_length: int = 20
+) -> np.ndarray:
+    """
+    Filters candidate CRISPR off-target indices to retain only active sites
+    followed by a canonical SpCas9 'NGG' PAM motif (encoded as [any, 2, 2]).
+    """
+    if len(hit_indices) == 0:
+        return np.array([], dtype=np.int64)
+
+    valid_pam_hits = []
+    n = len(genome)
+
+    for idx in hit_indices:
+        pam_start = idx + grna_length
+        # Check that 3-bp PAM fits in genome and ends with 'GG' (2, 2)
+        if pam_start + 3 <= n:
+            if genome[pam_start + 1] == 2 and genome[pam_start + 2] == 2:
+                valid_pam_hits.append(idx)
+
+    return np.array(valid_pam_hits, dtype=np.int64)
