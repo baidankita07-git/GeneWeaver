@@ -54,6 +54,34 @@ def run_benchmark(genome_size: int = 2_000_000, grna_len: int = 23):
     assert np.array_equal(cpu_out, gpu_shared_out), "Shared GPU mismatch!"
     print("SUCCESS: GPU outputs match CPU baseline 100%.")
 
+def run_scaling_benchmark(sizes: list[int] = [100_000, 1_000_000, 5_000_000], grna_len: int = 23):
+    """
+    Evaluates CPU vs. CUDA Shared Memory speedup across increasing genome sizes
+    to demonstrate GPU scalability for the final review presentation.
+    """
+    if not cuda.is_available():
+        print("Skipping multi-scale GPU benchmark (no CUDA device available).")
+        return
 
+    print("\n--- Multi-Scale Genome Speedup Analysis ---")
+    rng = np.random.default_rng(123)
+    grna = rng.integers(0, 4, size=grna_len, dtype=np.uint8)
+
+    # Warm-up JIT compiler
+    _ = gpu_crispr_align(rng.integers(0, 4, size=1000, dtype=np.uint8), grna)
+
+    for size in sizes:
+        genome = rng.integers(0, 4, size=size, dtype=np.uint8)
+
+        t0 = time.perf_counter()
+        _ = cpu_crispr_align(genome, grna, max_mismatches=3)
+        cpu_t = time.perf_counter() - t0
+
+        t1 = time.perf_counter()
+        _ = gpu_crispr_align(genome, grna, max_mismatches=3, use_shared_memory=True)
+        gpu_t = time.perf_counter() - t1
+
+        print(f"Size: {size:>9,} bp | CPU: {cpu_t:.4f}s | GPU Shared: {gpu_t:.4f}s | Speedup: {cpu_t / gpu_t:.1f}x")
 if __name__== "__main__":
     run_benchmark()
+    run_scaling_benchmark()
