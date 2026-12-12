@@ -241,3 +241,23 @@ def filter_pam_sites(
                 valid_pam_hits.append(idx)
 
     return np.array(valid_pam_hits, dtype=np.int64)
+def summarize_off_target_report(
+    genome: np.ndarray,
+    alignment_results: np.ndarray,
+    grna_length: int = 20,
+    max_mismatches: int = 3,
+) -> dict:
+    """
+    Generates a structured summary dictionary combining candidate match counts,
+    active SpCas9 'NGG' PAM-filtered hits, and live GPU telemetry for the TUI dashboard.
+    """
+    hit_indices = extract_hit_indices(alignment_results, max_mismatches)
+    active_hits = filter_pam_sites(genome, hit_indices, grna_length)
+
+    return {
+        "total_positions_scanned": int(len(alignment_results)),
+        "total_candidate_hits": int(len(hit_indices)),
+        "active_pam_hits": int(len(active_hits)),
+        "active_hit_indices": active_hits.tolist(),
+        "gpu_stats": get_gpu_stats(),
+    }
