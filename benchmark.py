@@ -4,7 +4,7 @@ from scheduler import GeneDaskScheduler
 
 
 def run_dask_benchmark():
-    start_time = time.time()
+    benchmark_start = time.perf_counter()
     print("Initializing GeneDaskScheduler...")
     scheduler = GeneDaskScheduler()
 
@@ -41,8 +41,8 @@ def run_dask_benchmark():
 
     finally:
         scheduler.shutdown()
-        end_time = time.time()
-        print(f"Total Benchmark Time: {end_time - start_time:.2f} seconds")
+        end_time = time.perf_counter()
+        print(f"Total Benchmark Time: {end_time - benchmark_start:.2f} seconds")
         print("Dask cluster shut down cleanly.")
 
 
