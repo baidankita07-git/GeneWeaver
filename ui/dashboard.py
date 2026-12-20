@@ -97,10 +97,10 @@ class GeneWeaverDashboard(App):
                 yield Static("Starting", id="backend-value", classes="value")
             with Vertical(classes="metric"):
                 yield Label("GPU MEMORY", classes="heading")
-                yield Static("0 MB", id="gpu-memory", classes="value")
+                yield Static("N/A", id="gpu-memory", classes="value")
             with Vertical(classes="metric"):
                 yield Label("GPU UTILIZATION", classes="heading")
-                yield Static("0%", id="gpu-util", classes="value")
+                yield Static("N/A", id="gpu-util", classes="value")
             with Vertical(classes="metric"):
                 yield Label("OFF-TARGETS", classes="heading")
                 yield Static("0", id="match-count", classes="value")
@@ -124,9 +124,14 @@ class GeneWeaverDashboard(App):
         self.set_interval(1.0, self._refresh_elapsed)
 
     def _refresh_elapsed(self) -> None:
-        self.elapsed_seconds = (datetime.now() - self._started_at).total_seconds()
+        if self.backend_status not in ("Completed", "Failed"):
+            self.elapsed_seconds = (
+            datetime.now() - self._started_at
+        ).total_seconds()
+
         self.query_one("#topline", Static).update(
-            f"GeneWeaver • {self.backend_status} • Elapsed {self.elapsed_seconds:.1f}s"
+            f"GeneWeaver • {self.backend_status} • "
+            f"Elapsed {self.elapsed_seconds:.1f}s"
         )
 
     def watch_backend_status(self, value: str) -> None:
@@ -231,6 +236,8 @@ class GeneWeaverDashboard(App):
         self.set_chunk_progress(self.total_chunks, self.total_chunks, self.positions_processed)
 
     def action_clear_log(self) -> None:
+        self.backend_status = "Failed"
+        self.log_event(f"[bold red]ERROR: {message}[/bold red]")
         self.query_one("#log", RichLog).clear()
 
 

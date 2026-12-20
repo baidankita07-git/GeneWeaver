@@ -62,6 +62,58 @@ dashboard.call_from_thread(dashboard.finish_run, "Alignment completed")
 
 Only call `call_from_thread` after `dashboard.run()` has started. Do not call UI widgets directly from a Dask worker process. Have the main process receive task results and update the dashboard.
 
+
+## Week 3 – Dashboard Improvements
+
+- Improved the genome scan progress layout.
+- Removed redundant dashboard initialization.
+- Implemented hardware compatibility checking.
+- Corrected Dask scheduler initialization.
+- Updated project dependencies.
+- Corrected benchmark execution timing.
+
+## Week 4 – Dashboard Testing and Finalization
+
+- Improved dashboard status presentation.
+- Added error-reporting functionality.
+- Updated elapsed-time handling.
+- Implemented automated dashboard unit tests.
+- Validated Python source code.
+
+### Unit Testing Results
+
+| Test | Result |
+|---|---|
+| Dashboard initialization | Passed |
+| DNA decoding | Passed |
+| Text highlighting | Passed |
+| Mismatch highlighting | Passed |
+| Unknown base handling | Passed |
+
+- Total tests: 5
+- Passed: 5
+- Failed: 0
+- Success rate: 100%
+
+### Testing Environment
+
+- Operating System: Windows
+- Python: 3.15.2
+- CUDA Availability: False
+- Testing Mode: CPU synthetic demonstration
+
+### Execution Commands
+
+```bash
+python hardware_check.py
+python demo_dashboard.py
+python -m unittest test_dashboard -v
+```
+
+### Known Limitations
+
+Actual engine integration, live scheduler progress reporting, GPU execution testing, and final visual verification remain pending.
+
 ### Suggested result format
 
 For each chunk, the engine/scheduler should provide:
