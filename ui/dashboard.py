@@ -45,7 +45,21 @@ class GeneWeaverDashboard(App):
     #topline { height: 3; padding: 1; background: $panel; }
     #metrics { height: 7; }
     .metric { width: 1fr; border: round $accent; padding: 1; margin: 0 1 0 0; }
-    #progress-box { height: 5; padding: 1; border: round $primary; margin: 1 0; }
+    #progress-box {
+    height: 8;
+    padding: 1;
+    border: round $primary;
+    margin: 1 0;
+    }
+
+    #progress {
+    height: 1;
+    width: 100%;
+    }
+
+    #progress-label {
+    height: 1;
+    }
     #main { height: 1fr; }
     #matches { width: 3fr; border: round $accent; padding: 1; }
     #log-panel { width: 2fr; border: round $accent; padding: 1; }

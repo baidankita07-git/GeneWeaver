@@ -5,7 +5,6 @@ from ui.dashboard import GeneWeaverDashboard
 
 class DemoDashboard(GeneWeaverDashboard):
     def on_mount(self) -> None:
-        super().on_mount()
         self.set_run_status("CPU demo mode")
         self._demo_chunk = 0
         self._demo_guide = self.guide_rna or [0, 1, 2, 3] * 5
