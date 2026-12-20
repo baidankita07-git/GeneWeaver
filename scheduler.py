@@ -8,7 +8,7 @@ from engine.gpu_aligner import run_dask_chunk
 class GeneDaskScheduler:
     """Handles chunked parallel CRISPR alignment across genetic sequences using Dask + CUDA."""
 
-    def _init_(self, n_workers: int = 2, threads_per_worker: int = 2, memory_limit: str = "2GB"):
+    def __init__(self, n_workers: int = 2, threads_per_worker: int = 2, memory_limit: str = "2GB"):
         self.cluster = LocalCluster(
             n_workers=n_workers,
             threads_per_worker=threads_per_worker,
