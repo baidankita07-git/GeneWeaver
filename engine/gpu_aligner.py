@@ -22,7 +22,6 @@ def _cuda_global_kernel(genome, grna, max_mismatches, results):
 
 
 THREADS_PER_BLOCK = 256
-MAX_GRNA_LEN = 32
 TILE_SIZE = THREADS_PER_BLOCK + MAX_GRNA_LEN  # 288 bytes
 
 # WEEK 4 KERNEL: On-Chip CUDA Shared Memory Optimization (Tiled Genome + gRNA)
