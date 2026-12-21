@@ -72,21 +72,35 @@ def gpu_crispr_align(
     Host wrapper called by Member 2's Dask scheduler.
     Transfers arrays to GPU VRAM, executes the CUDA kernel, and returns mismatch counts.
     """
-    if len(grna) > MAX_GRNA_LEN:
-        raise ValueError(f"gRNA length cannot exceed {MAX_GRNA_LEN} base pairs.")
+   if len(grna) > MAX_GRNA_LEN:
+        raise ValueError(f"gRNA length cannot exceed {MAX_GRNA_LEN} base pairs")
 
     num_positions = len(genome) - len(grna) + 1
     if num_positions <= 0:
         return np.array([], dtype=np.int32)
 
-    # 1. Host (CPU RAM) -> Device (GPU VRAM)
-    d_genome = cuda.to_device(np.ascontiguousarray(genome, dtype=np.uint8))
-    d_grna = cuda.to_device(np.ascontiguousarray(grna, dtype=np.uint8))
+    # 1. Host (CPU RAM) -> Device (GPU VRAM) without unnecessary copies
+    if cuda.is_cuda_array(genome):
+        d_genome = genome
+    else:
+        g_arr = (
+            genome
+            if (genome.dtype == np.uint8 and genome.flags["C_CONTIGUOUS"])
+            else np.ascontiguousarray(genome, dtype=np.uint8)
+        )
+        d_genome = cuda.to_device(g_arr)
+
+    grna_arr = (
+        grna
+        if (grna.dtype == np.uint8 and grna.flags["C_CONTIGUOUS"])
+        else np.ascontiguousarray(grna, dtype=np.uint8)
+    )
+    d_grna = cuda.to_device(grna_arr)
     d_results = cuda.device_array(num_positions, dtype=np.int32)
 
-    # 2. Configure Grid & Block dimensions
-    blocks_per_grid, threads_per_block = get_optimal_launch_config(num_positions)
-
+    # 2. Configure Grid & Block dimensions (matched to TILE_SIZE)
+    threads_per_block = THREADS_PER_BLOCK
+    blocks_per_grid = (num_positions + threads_per_block - 1) // threads_per_block
 
     # 3. Launch Kernel
     if use_shared_memory:
@@ -98,12 +112,8 @@ def gpu_crispr_align(
             d_genome, d_grna, max_mismatches, d_results
         )
 
-    cuda.synchronize()
-
-    # 4. Device (GPU VRAM) -> Host (CPU RAM)
+    # 4. Device (GPU VRAM) -> Host (CPU RAM) (copy_to_host is already synchronous)
     return d_results.copy_to_host()
-
-
 def get_gpu_stats() -> dict:
     """
     Telemetry helper for Member 4's Textual TUI dashboard.
