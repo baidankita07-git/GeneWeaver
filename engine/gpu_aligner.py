@@ -21,31 +21,47 @@ def _cuda_global_kernel(genome, grna, max_mismatches, results):
         results[idx] = mismatches
 
 
-# WEEK 4 KERNEL: On-Chip CUDA Shared Memory Optimization
+THREADS_PER_BLOCK = 256
+MAX_GRNA_LEN = 32
+TILE_SIZE = THREADS_PER_BLOCK + MAX_GRNA_LEN  # 288 bytes
+
+# WEEK 4 KERNEL: On-Chip CUDA Shared Memory Optimization (Tiled Genome + gRNA)
 @cuda.jit
 def _cuda_shared_kernel(genome, grna, max_mismatches, results):
     shared_grna = cuda.shared.array(shape=MAX_GRNA_LEN, dtype=uint8)
+    shared_genome = cuda.shared.array(shape=TILE_SIZE, dtype=uint8)
 
     tx = cuda.threadIdx.x
-    idx = cuda.grid(1)
+    bx = cuda.blockIdx.x
+    bdim = cuda.blockDim.x
+    idx = bx * bdim + tx
+    n = genome.shape[0]
     m = grna.shape[0]
 
-    # Cooperatively load gRNA from global VRAM into fast shared memory
+    # 1. Cooperatively load gRNA into shared memory
     if tx < m:
         shared_grna[tx] = grna[tx]
+
+    # 2. Cooperatively load genome tile + overlap halo into shared memory
+    block_start = bx * bdim
+    if block_start + tx < n:
+        shared_genome[tx] = genome[block_start + tx]
+    if tx < m - 1 and (block_start + bdim + tx) < n:
+        shared_genome[bdim + tx] = genome[block_start + bdim + tx]
+
+    # Barrier outside any 'if' condition so ALL threads synchronize safely
     cuda.syncthreads()
 
-    if idx <= genome.shape[0] - m:
+    # 3. Compare purely from on-chip shared memory
+    if idx <= n - m:
         mismatches = 0
         for j in range(m):
-            if genome[idx + j] != shared_grna[j]:
+            if shared_genome[tx + j] != shared_grna[j]:
                 mismatches += 1
                 if mismatches > max_mismatches:
                     results[idx] = -1
                     return
         results[idx] = mismatches
-
-
 def gpu_crispr_align(
     genome: np.ndarray,
     grna: np.ndarray,
