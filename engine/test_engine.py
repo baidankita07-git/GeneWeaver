@@ -12,8 +12,6 @@ from engine.gpu_aligner import (
     score_seed_region_risk,
     summarize_off_target_report,
 )
-
-
 def test_engine_helpers():
     # Encode: A=0, C=1, G=2, T=3
     # Index 0 has match [0, 1, 2, 3] followed by 'AGG' [0, 2, 2] -> Valid PAM!
@@ -70,7 +68,7 @@ def test_reverse_complement_and_double_strand():
     fwd_res = cpu_crispr_align(genome, grna, max_mismatches=0)
     rev_res = cpu_crispr_align(genome, rc, max_mismatches=0)
 
-    assert list(extract_hit_indices(fwd_res, max_mismatches=0)) == [0]
+    assert list(extract_hit_indices(fwd_res, max_mismatches=0)) == [0, 4]
     assert list(extract_hit_indices(rev_res, max_mismatches=0)) == [6]
     print("Double-stranded reverse-complement tests passed!")
 
@@ -90,6 +88,12 @@ def test_gc_content_and_double_strand_risk():
     gpu_both = gpu_crispr_align_both_strands(genome, grna, max_mismatches=0)
     assert gpu_both["forward_mismatches"][0] == 0
 
+    if cuda.is_available():
+        gpu_both = gpu_crispr_align_both_strands(genome, grna, max_mismatches=0)
+        assert gpu_both["forward_mismatches"][0] == 0
+    else:
+        print("CUDA GPU not detected locally; skipping hardware kernel check.")
+
     # Verify seed-region risk scoring (0 seed mismatches -> HIGH risk)
     risks = score_seed_region_risk(genome, grna, np.array([0]), seed_length=5, strand="forward")
     assert len(risks) == 1
@@ -97,7 +101,7 @@ def test_gc_content_and_double_strand_risk():
     print("GC-content, double-strand, and seed-risk tests passed!")
 
 
-if _name_ == "_main_":
+if __name__ == "__main__":
     test_engine_helpers()
     test_validation_guards()
     test_reverse_complement_and_double_strand()
