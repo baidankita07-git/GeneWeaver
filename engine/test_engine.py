@@ -1,11 +1,15 @@
 import numpy as np
-from engine.cpu_baseline import cpu_crispr_align
+from engine.cpu_baseline import cpu_crispr_align, cpu_crispr_align_both_strands
 from engine.gpu_aligner import (
+    calculate_grna_gc_content,
     count_off_target_hits,
     extract_hit_indices,
     filter_pam_sites,
     gpu_crispr_align,
+    gpu_crispr_align_both_strands,
     recommend_chunk_size,
+    reverse_complement_grna,
+    score_seed_region_risk,
     summarize_off_target_report,
 )
 
@@ -22,7 +26,7 @@ def test_engine_helpers():
     hits = extract_hit_indices(res, max_mismatches=0)
     assert list(hits) == [0, 7]
 
-    active_pam_hits = filter_pam_sites(genome, hits, grna_length=4)
+    active_pam_hits = filter_pam_sites(genome, hits, grna_length=4, strand="forward")
     assert list(active_pam_hits) == [0]
     assert recommend_chunk_size() >= 100_000
 
@@ -53,12 +57,7 @@ def test_validation_guards():
     print("All input validation guard tests passed!")
 
 
-if _name_ == "_main_":
-    test_engine_helpers()
-    test_validation_guards()
 def test_reverse_complement_and_double_strand():
-    from engine.gpu_aligner import reverse_complement_grna
-
     # Forward gRNA: A C G T [0, 1, 2, 3]
     # Reverse complement: A C G T -> complement [3, 2, 1, 0] -> reversed [0, 1, 2, 3]
     grna = np.array([0, 0, 1, 2], dtype=np.uint8)  # AACG
@@ -74,18 +73,32 @@ def test_reverse_complement_and_double_strand():
     assert list(extract_hit_indices(fwd_res, max_mismatches=0)) == [0]
     assert list(extract_hit_indices(rev_res, max_mismatches=0)) == [6]
     print("Double-stranded reverse-complement tests passed!")
-def test_gc_content_and_cpu_double_strand():
-    from engine.cpu_baseline import cpu_crispr_align_both_strands
-    from engine.gpu_aligner import calculate_grna_gc_content
 
+
+def test_gc_content_and_double_strand_risk():
     # 10-bp gRNA with 5 GC bases (C=1, G=2) -> 50.0% GC (optimal)
     grna = np.array([0, 1, 2, 3, 1, 2, 0, 3, 1, 0], dtype=np.uint8)
     gc_stats = calculate_grna_gc_content(grna)
     assert gc_stats["gc_percent"] == 50.0
-    assert gc_stats["optimal_stability"] is True
+    assert gc_stats["is_optimal"] is True
 
-    # Verify double-strand CPU aligner detects forward match at index 0
-    genome = np.concatenate([grna, np.array([3, 3, 3, 3], dtype=np.uint8)])
-    both = cpu_crispr_align_both_strands(genome, grna, max_mismatches=0)
-    assert both["forward_mismatches"][0] == 0
-    print("GC-content stability and CPU double-strand tests passed!")
+    # Verify CPU and GPU double-strand aligners detect forward match at index 0
+    genome = np.concatenate([grna, np.array([0, 2, 2, 3], dtype=np.uint8)])  # + AGG PAM
+    cpu_both = cpu_crispr_align_both_strands(genome, grna, max_mismatches=0)
+    assert cpu_both["forward_mismatches"][0] == 0
+
+    gpu_both = gpu_crispr_align_both_strands(genome, grna, max_mismatches=0)
+    assert gpu_both["forward_mismatches"][0] == 0
+
+    # Verify seed-region risk scoring (0 seed mismatches -> HIGH risk)
+    risks = score_seed_region_risk(genome, grna, np.array([0]), seed_length=5, strand="forward")
+    assert len(risks) == 1
+    assert risks[0]["risk"] == "HIGH"
+    print("GC-content, double-strand, and seed-risk tests passed!")
+
+
+if _name_ == "_main_":
+    test_engine_helpers()
+    test_validation_guards()
+    test_reverse_complement_and_double_strand()
+    test_gc_content_and_double_strand_risk()
