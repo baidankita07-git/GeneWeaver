@@ -1,4 +1,5 @@
 import numpy as np
+from numba import cuda
 from engine.cpu_baseline import cpu_crispr_align, cpu_crispr_align_both_strands
 from engine.gpu_aligner import (
     calculate_grna_gc_content,
