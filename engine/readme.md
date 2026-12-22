@@ -60,4 +60,3 @@ The engine/ module accelerates CRISPR off-target DNA sequence alignment across m
 * score_seed_region_risk(genome, grna, hit_indices, seed_length=10) — Classifies off-target cleavage risk (HIGH, MEDIUM, LOW) based on mismatches within the PAM-proximal seed region.
 * summarize_off_target_report(genome, alignment_results, grna_length=20, max_mismatches=3) — Returns structured hit counts, active PAM indices, and live GPU telemetry for the Textual TUI dashboard.
 * get_gpu_stats() & recommend_chunk_size(safety_factor=0.5) — Monitors free VRAM in megabytes and calculates safe chunk sizes dynamically.
-*
